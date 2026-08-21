@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>StartupHub AI • Real User Dashboard</title>
+    <meta name="description" content="AI-Powered Startup Platform for Founders, Investors, and Mentors.">
+    <script>document.documentElement.dataset.theme = localStorage.getItem('startuphub-theme') || 'dark';</script>
+    
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <!-- Custom Dashboard Styles -->
+    <link rel="stylesheet" href="css/dashboard.css">
+</head>
+<body>
+
+    <!-- Toast Notification Container -->
+    <div id="toastContainer" class="toast-container"></div>
+
+    <!-- ==================== SIDEBAR ==================== -->
+    <aside class="sidebar">
+        <div class="sidebar-header">
+            <div class="logo">
+                <span></span>
+                <span class="logo-badge">StartupHub AI</span>
+            </div>
+        </div>
+
+        <nav class="sidebar-nav">
+            <div class="nav-category">Main Menu</div>
+            <a href="#" class="nav-link active" data-view="view-overview">
+                <i class="fas fa-chart-line"></i>
+                <span>Dashboard</span>
+            </a>
+            <a href="#" class="nav-link" data-view="view-validator">
+                <i class="fas fa-brain"></i>
+                <span>Idea Validator</span>
+            </a>
+            <a href="#" class="nav-link" data-view="view-investors">
+                <i class="fas fa-handshake"></i>
+                <span>Investor Match</span>
+            </a>
+            <a href="#" class="nav-link" data-view="view-cofounder">
+                <i class="fas fa-users"></i>
+                <span>Co-Founder Search</span>
+            </a>
+            <a href="#" class="nav-link" data-view="view-competitor">
+                <i class="fas fa-search-dollar"></i>
+                <span>Competitor Intel</span>
+            </a>
+
+            <div class="nav-category">Growth & Capital</div>
+            <a href="#" class="nav-link" data-view="view-pitch">
+                <i class="fas fa-microphone-alt"></i>
+                <span>Pitch Deck & Practice</span>
+            </a>
+            <a href="#" class="nav-link" data-view="view-finance">
+                <i class="fas fa-coins"></i>
+                <span>Finance & Runway</span>
+            </a>
+            <a href="#" class="nav-link" data-view="view-health">
+                <i class="fas fa-trophy"></i>
+                <span>Health Score</span>
+            </a>
+        </nav>
+
+        <div class="sidebar-footer">
+            <div class="user-snippet">
+                <div class="user-avatar" id="sidebarUserAvatar">--</div>
+                <div class="user-info">
+                    <div class="user-name" id="sidebarUserName">Loading...</div>
+                    <div class="user-role" id="sidebarUserRole">User</div>
+                </div>
+                <button class="logout-btn" id="logoutBtn" title="Log out">
+                    <i class="fas fa-sign-out-alt"></i>
+                </button>
+            </div>
+        </div>
+    </aside>
+
+    <!-- ==================== MAIN WRAPPER ==================== -->
+    <div class="main-wrapper">
+        
+        <!-- TOPBAR -->
+        <header class="topbar">
+            <div style="display: flex; align-items: center;">
+                <button class="mobile-toggle" id="mobileToggle">
+                    <i class="fas fa-bars"></i>
+                </button>
+                <div class="search-box">
+                    <i class="fas fa-search"></i>
+                    <input type="text" placeholder="Search your ideas, pitch decks...">
+                </div>
+            </div>
+
+            <div class="topbar-actions">
+                <button class="theme-toggle" type="button" data-theme-toggle aria-pressed="false" aria-label="Switch to light theme">
+                    <i class="fas fa-sun" aria-hidden="true"></i><span>Light</span>
+                </button>
+                <button class="badge-btn" title="Database Status" onclick="showToast('Connected to SQLite Database (startuphub.db)', 'success')">
+                    <i class="fas fa-database"></i>
+                    <span class="pulse-dot"></span>
+                </button>
+                <button class="quick-action-btn" onclick="openQuickModal('idea')">
+                    <i class="fas fa-plus"></i>
+                    <span>+ Add Idea to SQL</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- CONTENT AREA -->
+        <main class="content-area">
+
+            <!-- 1. VIEW: OVERVIEW DASHBOARD -->
+            <section id="view-overview" class="view-section active">
+                <div class="section-header">
+                    <div>
+                        <h1 id="pageTitle">StartupHub AI Dashboard</h1>
+                        <p id="welcomeUserGreeting">Welcome to your personal startup command center</p>
+                    </div>
+                </div>
+
+                <!-- QUICK ACTION BUTTONS -->
+                <div class="quick-action-bar">
+                    <button class="pill-action quick-btn-route" data-target-view="view-validator">
+                        <i class="fas fa-lightbulb" style="color:var(--accent-cyan);"></i> + Validate New Idea
+                    </button>
+                    <button class="pill-action quick-btn-route" data-target-view="view-pitch">
+                        <i class="fas fa-file-powerpoint" style="color:var(--accent-purple);"></i> Generate Pitch Deck
+                    </button>
+                    <button class="pill-action quick-btn-route" data-target-view="view-investors">
+                        <i class="fas fa-handshake" style="color:var(--accent-green);"></i> Match Investors
+                    </button>
+                    <button class="pill-action quick-btn-route" data-target-view="view-finance">
+                        <i class="fas fa-coins" style="color:var(--accent-amber);"></i> Manage Runway
+                    </button>
+                </div>
+
+                <!-- TOP REAL METRIC CARDS -->
+                <div class="cards-grid">
+                    <div class="metric-card">
+                        <div class="card-top">
+                            <h3>SAVED IDEAS</h3>
+                            <div class="card-icon"><i class="fas fa-lightbulb"></i></div>
+                        </div>
+                        <div class="metric-value" id="statIdeas">0</div>
+                        <div class="metric-delta neutral" id="statIdeasSub">
+                            Saved in SQL Database
+                        </div>
+                    </div>
+
+                    <div class="metric-card">
+                        <div class="card-top">
+                            <h3>PITCHED INVESTORS</h3>
+                            <div class="card-icon" style="color:var(--accent-green); background:rgba(16,185,129,0.1);"><i class="fas fa-user-tie"></i></div>
+                        </div>
+                        <div class="metric-value" id="statInvestors">0</div>
+                        <div class="metric-delta neutral" id="statInvestorsSub">
+                            Intro Requests Sent
+                        </div>
+                    </div>
+
+                    <div class="metric-card">
+                        <div class="card-top">
+                            <h3>SAVED PITCH DECKS</h3>
+                            <div class="card-icon" style="color:var(--accent-purple); background:rgba(139,92,246,0.1);"><i class="fas fa-rocket"></i></div>
+                        </div>
+                        <div class="metric-value" id="statPitch">0</div>
+                        <div class="metric-delta neutral">
+                            Generated & Stored
+                        </div>
+                    </div>
+
+                    <div class="metric-card">
+                        <div class="card-top">
+                            <h3>HEALTH SCORE</h3>
+                            <div class="card-icon" style="color:var(--accent-amber); background:rgba(245,158,11,0.1);"><i class="fas fa-heartbeat"></i></div>
+                        </div>
+                        <div class="metric-value" id="statHealthScore" style="color:var(--accent-green);">0/100</div>
+                        <div class="metric-delta positive" id="statHealthLabel">
+                            Real Dynamic Rating
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ANALYTICS GRID -->
+                <div class="dashboard-grid">
+                    <!-- LEFT BOX: USER RECENT IDEAS PIPELINE -->
+                    <div class="box-card">
+                        <div class="box-card-header">
+                            <h2><i class="fas fa-layer-group" style="color:var(--accent-cyan);"></i> My Saved Ideas Pipeline (SQL)</h2>
+                            <button class="pill-action quick-btn-route" data-target-view="view-validator" style="padding:4px 10px; font-size:11.5px;">+ New Idea</button>
+                        </div>
+                        <div id="overviewIdeasContainer" style="min-height:180px;">
+                            <!-- Populated dynamically via JS from SQL Database -->
+                        </div>
+                    </div>
+
+                    <!-- RIGHT BOX: HEALTH SCORE GAUGE -->
+                    <div class="box-card">
+                        <div class="box-card-header">
+                            <h2><i class="fas fa-shield-alt" style="color:var(--accent-green);"></i> Startup Health Index</h2>
+                        </div>
+                        <div class="health-score-display">
+                            <div class="gauge-circle" id="healthGaugeCircle">
+                                <div class="gauge-inner">
+                                    <div class="score-num" id="overviewScoreNum">0</div>
+                                    <div class="score-max">/ 100</div>
+                                </div>
+                            </div>
+                            <div class="score-status" id="overviewScoreStatus">Ready to Build</div>
+                            <p class="score-desc" id="overviewScoreDesc">Add ideas, generate pitch decks, and configure your runway to increase your health score.</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 2. VIEW: AI IDEA VALIDATOR -->
+            <section id="view-validator" class="view-section">
+                <div class="section-header">
+                    <div>
+                        <h1>AI Startup Idea Validator & SQL Pipeline</h1>
+                        <p>Evaluate your startup idea and save it directly to your SQL database.</p>
+                    </div>
+                </div>
+
+                <div class="tool-container">
+                    <!-- Input Form (Clean Placeholders) -->
+                    <div class="tool-form-card">
+                        <h2 style="font-size:16px; margin-bottom:16px; color:#fff;"><i class="fas fa-pen"></i> Enter Your Startup Concept</h2>
+                        <form id="ideaValidatorForm">
+                            <div class="form-field">
+                                <label>Startup / Product Name</label>
+                                <input type="text" id="ideaTitle" placeholder="e.g. HealthTrack AI" required>
+                            </div>
+                            <div class="form-field">
+                                <label>Primary Sector</label>
+                                <select id="ideaSector">
+                                    <option value="Artificial Intelligence & SaaS">Artificial Intelligence & SaaS</option>
+                                    <option value="HealthTech & Diagnostics">HealthTech & Diagnostics</option>
+                                    <option value="Fintech & Payments">Fintech & Payments</option>
+                                    <option value="Enterprise B2B SaaS">Enterprise B2B SaaS</option>
+                                    <option value="E-Commerce & D2C">E-Commerce & D2C</option>
+                                    <option value="EdTech & Learning">EdTech & Learning</option>
+                                    <option value="CleanTech & Energy">CleanTech & Energy</option>
+                                </select>
+                            </div>
+                            <div class="form-field">
+                                <label>Target Audience</label>
+                                <input type="text" id="ideaAudience" placeholder="e.g. Freelancers, Clinics, Small Businesses">
+                            </div>
+                            <div class="form-field">
+                                <label>Problem & Proposed Solution</label>
+                                <textarea id="ideaDesc" placeholder="Describe the pain point and how your solution solves it..." required></textarea>
+                            </div>
+                            <button type="submit" class="action-btn-primary" id="runValidationBtn">
+                                <i class="fas fa-magic"></i> Validate & Save to Database
+                            </button>
+                        </form>
+                    </div>
+
+                    <!-- AI Results Output -->
+                    <div class="tool-result-card">
+                        <div id="validatorPlaceholder" class="result-placeholder">
+                            <i class="fas fa-robot"></i>
+                            <h3>No Idea Validated Yet</h3>
+                            <p>Fill out the form on the left to generate an AI evaluation and store it in your database.</p>
+                        </div>
+
+                        <div id="validatorOutput" class="ai-output-box">
+                            <div style="display:flex; justify-content:space-between; align-items:center;">
+                                <h3 id="aiIdeaHeader" style="font-size:18px; color:#fff;">Idea Name</h3>
+                                <div class="score-badge-large" id="aiScoreValue">--/100</div>
+                            </div>
+                            <p style="color:#94a3b8; font-size:12.5px; margin-bottom:16px;">AI Viability Evaluation</p>
+
+                            <div class="insights-list">
+                                <div class="insight-card">
+                                    <div class="insight-title"><i class="fas fa-globe"></i> Market & TAM Opportunity</div>
+                                    <div class="insight-text" id="aiMarketAnalysis"></div>
+                                </div>
+                                <div class="insight-card">
+                                    <div class="insight-title"><i class="fas fa-laptop-code"></i> Recommended Tech Stack</div>
+                                    <div class="insight-text" id="aiTechStack"></div>
+                                </div>
+                                <div class="insight-card">
+                                    <div class="insight-title"><i class="fas fa-coins"></i> Monetization Model</div>
+                                    <div class="insight-text" id="aiMonetization"></div>
+                                </div>
+                                <div class="insight-card">
+                                    <div class="insight-title"><i class="fas fa-shield-virus"></i> Competitive Moats & Key Risks</div>
+                                    <div class="insight-text" id="aiRisks"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Real User Saved Ideas List -->
+                <div class="box-card" style="margin-top:24px;">
+                    <div class="box-card-header">
+                        <h2><i class="fas fa-database" style="color:var(--accent-cyan);"></i> All My Saved Ideas (SQL Database)</h2>
+                        <span id="ideaListCount" style="font-size:12px; color:var(--text-muted);">0 Ideas</span>
+                    </div>
+                    <div id="validatorIdeasTable">
+                        <!-- Populated dynamically via JS -->
+                    </div>
+                </div>
+            </section>
+
+            <!-- 3. VIEW: INVESTOR MATCHING -->
+            <section id="view-investors" class="view-section">
+                <div class="section-header">
+                    <div>
+                        <h1>Investor Matchmaker</h1>
+                        <p>Browse active investors and record connection requests in your database.</p>
+                    </div>
+                </div>
+
+                <!-- Filter Chips -->
+                <div class="filter-row">
+                    <button class="filter-chip active" data-filter="All">All Investors</button>
+                    <button class="filter-chip" data-filter="VC">Venture Capital (VC)</button>
+                    <button class="filter-chip" data-filter="Angel">Angel Investors</button>
+                    <button class="filter-chip" data-filter="Seed">Seed Stage</button>
+                    <button class="filter-chip" data-filter="Series A">Series A</button>
+                </div>
+
+                <!-- Investors Grid -->
+                <div class="investors-grid" id="investorsGrid">
+                    <!-- Populated via JS -->
+                </div>
+
+                <!-- User Real Investor Connections -->
+                <div class="box-card" style="margin-top:28px;">
+                    <div class="box-card-header">
+                        <h2><i class="fas fa-paper-plane" style="color:var(--accent-green);"></i> My Sent Intro Requests (SQL Database)</h2>
+                        <span id="connectionListCount" style="font-size:12px; color:var(--text-muted);">0 Requests</span>
+                    </div>
+                    <div id="userConnectionsList">
+                        <!-- Populated dynamically -->
+                    </div>
+                </div>
+            </section>
+
+            <!-- 4. VIEW: CO-FOUNDER SEARCH -->
+            <section id="view-cofounder" class="view-section">
+                <div class="section-header">
+                    <div>
+                        <h1>Co-Founder & Team Network</h1>
+                        <p>Connect with technical leads, growth marketers, and product builders.</p>
+                    </div>
+                </div>
+
+                <div class="investors-grid">
+                    <div class="investor-card">
+                        <div class="investor-header">
+                            <div class="investor-avatar" style="background:linear-gradient(135deg,#0284c7,#2563eb); color:#fff;">RK</div>
+                            <div>
+                                <div class="investor-name">Rohan Kapoor</div>
+                                <div class="investor-firm">Full Stack & ML Architect</div>
+                            </div>
+                        </div>
+                        <div class="investor-tags">
+                            <span class="investor-tag">Python/PyTorch</span>
+                            <span class="investor-tag">Distributed Systems</span>
+                            <span class="investor-tag" style="color:var(--accent-cyan);">Seeking: Tech Co-founder</span>
+                        </div>
+                        <button class="connect-btn" onclick="showToast('Invitation recorded for Rohan Kapoor!', 'success')">
+                            <i class="fas fa-envelope"></i> Message for Coffee Chat
+                        </button>
+                    </div>
+
+                    <div class="investor-card">
+                        <div class="investor-header">
+                            <div class="investor-avatar" style="background:linear-gradient(135deg,#7c3aed,#db2777); color:#fff;">AP</div>
+                            <div>
+                                <div class="investor-name">Ananya Patel</div>
+                                <div class="investor-firm">Growth Lead • 0 to $1M ARR Expert</div>
+                            </div>
+                        </div>
+                        <div class="investor-tags">
+                            <span class="investor-tag">B2B PLG Growth</span>
+                            <span class="investor-tag">Performance Marketing</span>
+                            <span class="investor-tag" style="color:var(--accent-cyan);">Seeking: SaaS Co-founder</span>
+                        </div>
+                        <button class="connect-btn" onclick="showToast('Invitation recorded for Ananya Patel!', 'success')">
+                            <i class="fas fa-envelope"></i> Message for Coffee Chat
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 5. VIEW: COMPETITOR INTEL -->
+            <section id="view-competitor" class="view-section">
+                <div class="section-header">
+                    <div>
+                        <h1>Competitor Intelligence & SWOT</h1>
+                        <p>Analyze competitor advantages and discover strategic market wedges.</p>
+                    </div>
+                </div>
+
+                <div class="box-card">
+                    <div style="display:flex; gap:12px; margin-bottom:20px;">
+                        <input type="text" id="competitorInput" class="input-field" placeholder="Enter competitor name (e.g. Stripe, Notion, OpenAI)" style="flex:1;">
+                        <button id="scanCompetitorBtn" class="action-btn-primary" style="width:auto; padding:0 24px;" onclick="scanCompetitor()">
+                            <i class="fas fa-radar"></i> Scan Competitor
+                        </button>
+                    </div>
+
+                    <div id="competitorResults" style="display:grid; grid-template-columns:repeat(2, 1fr); gap:16px;">
+                        <div class="insight-card" style="border-left:3px solid var(--accent-green);">
+                            <div class="insight-title" style="color:var(--accent-green);"><i class="fas fa-plus-circle"></i> Strategic Differentiation (Your Wedge)</div>
+                            <p class="insight-text" id="compAdvantage">Enter a competitor name above to scan market gaps.</p>
+                        </div>
+                        <div class="insight-card" style="border-left:3px solid var(--accent-rose);">
+                            <div class="insight-title" style="color:var(--accent-rose);"><i class="fas fa-exclamation-triangle"></i> Incumbent Moats & Threats</div>
+                            <p class="insight-text" id="compMoats">Scan to analyze competitor barriers and pricing models.</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 6. VIEW: PITCH DECK & PRACTICE -->
+            <section id="view-pitch" class="view-section">
+                <div class="section-header">
+                    <div>
+                        <h1>Pitch Deck Generator & Rehearsal</h1>
+                        <p>Build 10-slide outlines, save them to your database, and time your elevator pitch.</p>
+                    </div>
+                </div>
+
+                <div class="tool-container">
+                    <!-- Generator -->
+                    <div class="tool-form-card">
+                        <h2 style="font-size:16px; margin-bottom:14px; color:#fff;"><i class="fas fa-file-alt"></i> 10-Slide Deck Builder</h2>
+                        <div class="form-field">
+                            <label>Startup Name</label>
+                            <input type="text" id="pitchCompanyName" placeholder="e.g. MyStartup AI" required>
+                        </div>
+                        <div class="form-field">
+                            <label>Core Value Proposition (One Sentence)</label>
+                            <input type="text" id="pitchValueProp" placeholder="e.g. Automated tax filings for freelancers using AI" required>
+                        </div>
+                        <button class="action-btn-primary" id="generatePitchDeckBtn">
+                            <i class="fas fa-file-invoice"></i> Generate & Save Pitch Deck
+                        </button>
+                        <div id="pitchDeckOutput"></div>
+                    </div>
+
+                    <!-- Elevator Rehearsal Box -->
+                    <div class="tool-form-card" style="text-align:center;">
+                        <h2 style="font-size:16px; margin-bottom:14px; color:#fff;"><i class="fas fa-stopwatch"></i> 60-Second Elevator Pitch Timer</h2>
+                        <p style="color:#94a3b8; font-size:13px; margin-bottom:24px;">Can you clearly hook an investor before the elevator reaches the top floor?</p>
+                        
+                        <div id="timerDisplay" style="font-size:58px; font-weight:800; color:var(--accent-cyan); margin-bottom:20px;">60s</div>
+                        
+                        <button class="action-btn-primary" id="startTimerBtn" style="margin-bottom:16px;">
+                            <i class="fas fa-play"></i> Start 60s Rehearsal
+                        </button>
+
+                        <div style="background:rgba(255,255,255,0.03); border-radius:12px; padding:14px; text-align:left; font-size:12.5px; color:#94a3b8;">
+                            <strong style="color:#fff;">Elevator Pitch Structure:</strong><br>
+                            1. The Problem (0-15s)<br>
+                            2. Your Solution (15-35s)<br>
+                            3. Traction & Opportunity (35-50s)<br>
+                            4. The Ask (50-60s)
+                        </div>
+                    </div>
+                </div>
+
+                <!-- User Saved Pitches List -->
+                <div class="box-card" style="margin-top:24px;">
+                    <div class="box-card-header">
+                        <h2><i class="fas fa-folder-open" style="color:var(--accent-purple);"></i> My Saved Pitch Decks (SQL Database)</h2>
+                        <span id="pitchListCount" style="font-size:12px; color:var(--text-muted);">0 Decks</span>
+                    </div>
+                    <div id="userPitchDecksList">
+                        <!-- Populated via JS -->
+                    </div>
+                </div>
+            </section>
+
+            <!-- 7. VIEW: FINANCE & RUNWAY -->
+            <section id="view-finance" class="view-section">
+                <div class="section-header">
+                    <div>
+                        <h1>Financial Runway & Burn Calculator</h1>
+                        <p>Configure cash reserves and monthly burn rate. Saved directly to your database profile.</p>
+                    </div>
+                </div>
+
+                <div class="finance-metrics">
+                    <div class="metric-card">
+                        <div class="card-top">
+                            <h3>CASH IN BANK</h3>
+                            <div class="card-icon"><i class="fas fa-wallet"></i></div>
+                        </div>
+                        <div class="metric-value" id="cashValDisplay">₹0.0 Lakhs</div>
+                        <div class="metric-delta neutral">Liquid Cash Balance</div>
+                    </div>
+
+                    <div class="metric-card">
+                        <div class="card-top">
+                            <h3>MONTHLY BURN</h3>
+                            <div class="card-icon" style="color:var(--accent-rose); background:rgba(244,63,94,0.1);"><i class="fas fa-fire"></i></div>
+                        </div>
+                        <div class="metric-value" id="burnValDisplay">₹0 K/mo</div>
+                        <div class="metric-delta neutral">Operational Expenses</div>
+                    </div>
+
+                    <div class="metric-card">
+                        <div class="card-top">
+                            <h3>ESTIMATED RUNWAY</h3>
+                            <div class="card-icon" style="color:var(--accent-green); background:rgba(16,185,129,0.1);"><i class="fas fa-hourglass-half"></i></div>
+                        </div>
+                        <div class="metric-value" id="runwayResult" style="color:var(--accent-cyan);">0 Months</div>
+                        <div class="metric-delta neutral" id="runwayStatus">Adjust sliders to calculate</div>
+                    </div>
+                </div>
+
+                <div class="calc-card">
+                    <h2 style="font-size:16px; margin-bottom:20px; color:#fff;"><i class="fas fa-sliders-h"></i> Interactive Financial Runway Simulator</h2>
+                    <div class="slider-group">
+                        <div class="slider-header">
+                            <span>Adjust Liquid Cash in Bank</span>
+                            <span id="cashSliderLabel" style="color:var(--accent-cyan);">₹0</span>
+                        </div>
+                        <input type="range" id="cashSlider" class="slider-control" min="0" max="10000000" step="50000" value="0">
+                    </div>
+
+                    <div class="slider-group">
+                        <div class="slider-header">
+                            <span>Adjust Monthly Net Burn Rate</span>
+                            <span id="burnSliderLabel" style="color:var(--accent-rose);">₹0/mo</span>
+                        </div>
+                        <input type="range" id="burnSlider" class="slider-control" min="0" max="1000000" step="10000" value="0">
+                    </div>
+                </div>
+            </section>
+
+            <!-- 8. VIEW: HEALTH SCORE DIAGNOSTIC -->
+            <section id="view-health" class="view-section">
+                <div class="section-header">
+                    <div>
+                        <h1>Startup Health Score Diagnostic</h1>
+                        <p>Complete operational assessment to evaluate your investor-readiness index.</p>
+                    </div>
+                </div>
+
+                <div class="tool-container">
+                    <div class="tool-form-card">
+                        <h2 style="font-size:16px; margin-bottom:16px; color:#fff;">Diagnostic Questions</h2>
+                        
+                        <div style="margin-bottom:18px;">
+                            <p style="font-size:13.5px; font-weight:600; margin-bottom:8px;">1. What is your current product status?</p>
+                            <label style="margin-right:15px; font-size:13px;"><input type="radio" name="q1" value="10" class="health-calc-radio"> Live MVP with active users</label>
+                            <label style="margin-right:15px; font-size:13px;"><input type="radio" name="q1" value="5" class="health-calc-radio" checked> In Development / Beta</label>
+                            <label style="font-size:13px;"><input type="radio" name="q1" value="2" class="health-calc-radio"> Concept Phase</label>
+                        </div>
+
+                        <div style="margin-bottom:18px;">
+                            <p style="font-size:13.5px; font-weight:600; margin-bottom:8px;">2. What is your current revenue state?</p>
+                            <label style="margin-right:15px; font-size:13px;"><input type="radio" name="q2" value="10" class="health-calc-radio"> Growing recurring revenue</label>
+                            <label style="margin-right:15px; font-size:13px;"><input type="radio" name="q2" value="4" class="health-calc-radio" checked> Pre-revenue</label>
+                        </div>
+
+                        <div style="margin-bottom:18px;">
+                            <p style="font-size:13.5px; font-weight:600; margin-bottom:8px;">3. Team commitment level</p>
+                            <label style="margin-right:15px; font-size:13px;"><input type="radio" name="q3" value="10" class="health-calc-radio" checked> Full-time founders</label>
+                            <label style="font-size:13px;"><input type="radio" name="q3" value="5" class="health-calc-radio"> Part-time / Nights & Weekends</label>
+                        </div>
+                    </div>
+
+                    <div class="tool-form-card" style="text-align:center; display:flex; flex-direction:column; justify-content:center; align-items:center;">
+                        <h3 style="color:#94a3b8; font-size:14px;">Diagnostic Index Score</h3>
+                        <div id="calcHealthScore" style="font-size:54px; font-weight:800; color:var(--accent-green); margin:16px 0;">--/100</div>
+                        <p id="calcHealthFeedback" style="color:#cbd5e1; font-size:13px; max-width:320px;">
+                            Answer the questions to calculate your health rating.
+                        </p>
+                    </div>
+                </div>
+            </section>
+
+        </main>
+    </div>
+
+    <!-- ==================== MODAL OVERLAY ==================== -->
+    <div id="quickActionModal" class="modal-overlay">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="modalTitle" class="modal-title">Quick Action</h2>
+                <button id="closeModalBtn" class="modal-close"><i class="fas fa-times"></i></button>
+            </div>
+            <div id="modalBody"></div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="js/theme.js"></script>
+    <script src="js/dashboard.js?v=3"></script>
+</body>
+</html>
